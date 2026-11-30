@@ -362,8 +362,10 @@ class Walk(Base):
         self.assertTrue(preflight._under(os.path.join(d, "sub"), d))
         self.assertFalse(preflight._under(d + "-more", d))
         self.assertFalse(preflight._under(os.path.join(self.tmp, "other", "sub"), d))
-        # a case-sensitive file system (this one) says the variant is another folder: not under, as before
-        self.assertFalse(preflight._under(os.path.join(variant, "sub"), d))
+        # the real file system decides: a case-sensitive one says the variant is another folder (not under, as before),
+        # a case-insensitive one (macOS, Windows) says it is the same folder (under). The test asks it the same question.
+        same_folder = os.path.exists(variant) and os.path.samefile(variant, d)
+        self.assertEqual(preflight._under(os.path.join(variant, "sub"), d), same_folder)
         # a case-insensitive one says it is the same folder: compared through samefile on the leading components of p
         seen = []
 
