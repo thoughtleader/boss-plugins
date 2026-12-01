@@ -1,7 +1,7 @@
 {
   "name": "boss",
   "displayName": "Boss Protocol",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "description": "Think first, build cheap: a multi-model council settles the decisions, then an orchestrator runs the approved plan in waves of subagents at the model each row needs, and measures every row.",
   "keywords": ["orchestration", "subagents", "planning", "multi-model", "council", "workflow"],
   "author": {

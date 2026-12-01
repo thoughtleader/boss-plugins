@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.6 (2026-11-30)
+
+### Added
+- `plugins/boss/.claude-plugin/icon.png`: the plugin's icon, three dark strokes merging into one thick blue stroke on a paper tile.
+
+### Changed
+- The 0.4.5 note on test fixtures now says five test files, and that those files no longer contain the fake key written out in one piece.
+- The README sentence on the ledger now says it records the model, the effort, the tokens, the time and whether a row passed its first review where Claude Code reports them, instead of "for every row".
+
 ## 0.4.5 (2026-11-30)
 
 ### Added
@@ -10,7 +19,7 @@
 - The display name is Boss Protocol. The repository, the marketplace name `boss-plugins`, the plugin id `boss`, every `/boss:*` command, `/boss-meter`, the agent names, the environment variables and the paths do not change.
 - The plugin and marketplace descriptions, the top of the root README (new idea, walk-through and short numbers sections) and one sentence in `docs/CLAUDE-snippet.md` use the new name and wording.
 - Source comments that cited a dated ruling or a particular machine now state the rule itself. No code, message text or test expectation changed.
-- Test fixtures that looked like API keys (a fake `sk-or-v1-` key in four test files) are now built from pieces when the test runs, so no tracked file holds a key-shaped string. Each test still checks the same thing.
+- Test fixtures that looked like API keys (a fake `sk-or-v1-` key in five test files) are now built from pieces, or filled in, when the test runs, so those five files no longer contain the fake key written out in one piece. Each test still checks the same thing.
 
 ## 0.4.4 (2026-11-22)
 
