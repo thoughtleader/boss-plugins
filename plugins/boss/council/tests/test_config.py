@@ -898,13 +898,16 @@ class NoCeilingCouncil(T.HedgeBase):
         self.assert_no_survivors()
 
     def test_n12_d50_zero_answers_launcher_exits_4_and_the_runner_finishes_with_no_ceiling(self):
-        seats = [T.seat("a", "exit 3"), T.hseat("x", "busy-silent 2.2", hedge_mode="busy-silent 2.8")]
+        # the original answers at 4.2 s and the hedge at 4.8 s after its own start; the launcher must be back well before the first
+        # answer (a launcher that waited for it would take >= 4.2 s). Limit 3.5 s (was 2.0 s against an answer at 2.2 s), so a slow
+        # machine has about 2 s more room before this fails; the later waits are longer by the same stretch.
+        seats = [T.seat("a", "exit 3"), T.hseat("x", "busy-silent 4.2", hedge_mode="busy-silent 4.8")]
         rc, out, wall = self.launch(self.ncfg(seats))
         self.assertEqual(rc, 4, out + self.read_log())
-        self.assertLess(wall, 2.0, "D50: the launcher does not wait for the first answer")
+        self.assertLess(wall, 3.5, "D50: the launcher does not wait for the first answer")
         self.assertIn("pending: no answers yet\n", out)
         self.assertRegex(out, r"pending seats: x \(runner \d+ keeps supervising\)")
-        self.wait_runner_done()
+        self.wait_runner_done(20)
         summ = self.summary()
         self.assertEqual(summ["late_synthesis"]["status"], "ok")
         x = self.seat_json("x")

@@ -101,7 +101,7 @@ live=
 [ "$?" -ge 2 ] && toolerr=1
 while IFS= read -r line; do
   [ -n "$line" ] || continue
-  case "${line#*:}" in *sk-TESTSECRET*|*sk-or-v1-TESTSECRET*) continue;; esac
+  case "${line#*:}" in *sk-TESTSECRET*|*sk-or-v1-TEST""SECRET*) continue;; esac
   printf '%s\n' "${line%%:*}" >> "$tmp/hits"
 done < "$tmp/tokens"
 

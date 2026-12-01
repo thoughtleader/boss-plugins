@@ -70,8 +70,8 @@ const git = (cwd, ...args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user
 const flags = (dir) => git(dir, 'ls-files', '-v').stdout.split('\n').filter(Boolean).map((l) => l.slice(0, 1) + ' ' + l.slice(2)).sort();
 // a scratch git repo whose agents/ folder holds two committed agent files, patched by run() (so both are skip-worktree)
 function repo(cfg = { patchPluginAgents: true, extraAgentTools: EXTRA }) {
-  const root = mk(), dir = path.join(root, 'agents'), data = mk();
-  fs.mkdirSync(dir);
+  const root = mk(), dir = path.join(root, 'plugins', 'boss', 'agents'), data = mk();   // the layout --lift accepts: <...>/plugins/boss/agents
+  fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'orch-scout.md'), agent('Read, Grep'));
   fs.writeFileSync(path.join(dir, 'orch-builder.md'), agent('Read, Bash'));
   fs.writeFileSync(path.join(data, 'config.json'), JSON.stringify(cfg));
@@ -132,7 +132,9 @@ test('lift CLI: one line per file, names the refused file, exit 1 on a refusal; 
   assert.strictEqual(bad.status, 1);
   assert.strictEqual(bad.stdout, 'refused: orch-builder.md: it differs from the committed version outside the tools: line\nnot patched: orch-scout.md (not marked skip-worktree)\n');
   assert.ok(read(dir, 'orch-builder.md').endsWith('extra line\n'));
-  const outside = cli('--lift', path.join(mk(), 'x.md'));       // not a git checkout: reported, not a crash
+  // an agents/ folder of a boss tree that is not a git checkout: reported, not a crash
+  const plain = path.join(mk(), 'plugins', 'boss', 'agents'); fs.mkdirSync(plain, { recursive: true }); fs.writeFileSync(path.join(plain, 'x.md'), agent('Read'));
+  const outside = cli('--lift', path.join(plain, 'x.md'));
   assert.strictEqual(outside.status, 0); assert.match(outside.stdout, /^not patched: x\.md/);
 });
 
@@ -196,4 +198,91 @@ test('lift: all or nothing per file: with index.lock held the text and the flag 
   fs.rmSync(path.join(root, '.git', 'index.lock'));
   assert.strictEqual(cli('--lift', path.join(dir, 'orch-scout.md')).stdout, 'lifted: orch-scout.md\n', 'a retry lifts cleanly');
   assert.strictEqual(read(dir, 'orch-scout.md'), agent('Read, Grep'));
+});
+
+// ---- 0.4.7: argument handling and the --lift location check. These run a COPY of the plugin (hooks, lib, agents) in a temp tree with a temp HOME and BOSS_DATA, never the real script ----
+function pluginCopy(cfg) {
+  const root = mk(), plug = path.join(root, 'plugins', 'boss'), home = mk(), data = mk();
+  for (const d of ['hooks', 'lib', 'agents']) fs.mkdirSync(path.join(plug, d), { recursive: true });
+  fs.copyFileSync(HOOK, path.join(plug, 'hooks', 'agent-tools-patch.js'));
+  for (const f of fs.readdirSync(path.join(__dirname, '..', 'lib'))) { const src = path.join(__dirname, '..', 'lib', f); if (fs.statSync(src).isFile()) fs.copyFileSync(src, path.join(plug, 'lib', f)); }
+  fs.writeFileSync(path.join(plug, 'agents', 'orch-scout.md'), agent('Read, Grep'));
+  fs.writeFileSync(path.join(plug, 'agents', 'orch-builder.md'), agent('Read, Bash'));
+  if (cfg) fs.writeFileSync(path.join(data, 'config.json'), JSON.stringify(cfg));
+  assert.strictEqual(git(root, 'init', '-q', '-b', 'main').status, 0);
+  git(root, 'add', '.'); assert.strictEqual(git(root, 'commit', '-q', '-m', 'base').status, 0);
+  const script = path.join(plug, 'hooks', 'agent-tools-patch.js'), agents = path.join(plug, 'agents');
+  const sh = (...args) => spawnSync(process.execPath, [script, ...args], { env: { PATH: process.env.PATH, HOME: home, BOSS_DATA: data }, encoding: 'utf8' });
+  return { root, plug, agents, sh, home, data };
+}
+
+test('unknown argument: one usage line on stderr, exit 2, nothing patched or flagged even with the opt-in on; no argument still patches and flags', () => {
+  const { agents, sh } = pluginCopy({ patchPluginAgents: true, extraAgentTools: EXTRA });
+  const before = ['orch-scout.md', 'orch-builder.md'].map((f) => read(agents, f));
+  for (const args of [['--help'], ['-h'], ['lift'], ['--LIFT'], ['--apply'], ['x', '--lift'], ['']]) {
+    const r = sh(...args);
+    assert.strictEqual(r.status, 2, JSON.stringify(args));
+    assert.strictEqual(r.stdout, '', JSON.stringify(args));
+    assert.match(r.stderr, /^usage: agent-tools-patch\.js \[--lift \[<agent file>\.\.\.\]\] [^\n]*\n$/, JSON.stringify(args));
+    assert.deepStrictEqual(['orch-scout.md', 'orch-builder.md'].map((f) => read(agents, f)), before, 'changed nothing');
+    assert.deepStrictEqual(flags(agents), ['H orch-builder.md', 'H orch-scout.md'], 'no flag set');
+  }
+  const bare = sh();
+  assert.deepStrictEqual([bare.status, bare.stdout, bare.stderr], [0, '', '']);
+  assert.ok(read(agents, 'orch-scout.md').includes('mcp__example__*'), 'no argument applies the patch');
+  assert.deepStrictEqual(flags(agents), ['S orch-builder.md', 'S orch-scout.md']);
+});
+
+test('--lift location check: only a .md directly in a boss agents/ folder; the runbook form (a copy lifting another checkout by full path) works', () => {
+  const live = pluginCopy({ patchPluginAgents: true, extraAgentTools: EXTRA });     // the "live checkout", patched
+  const copy = pluginCopy();                                                         // the worktree copy that runs the script
+  assert.strictEqual(live.sh().status, 0);
+  assert.deepStrictEqual(flags(live.agents), ['S orch-builder.md', 'S orch-scout.md']);
+  // runbook form: the copy's script, the live tree's files by full path
+  const ok = copy.sh('--lift', path.join(live.agents, 'orch-scout.md'), path.join(live.agents, 'orch-builder.md'));
+  assert.deepStrictEqual([ok.status, ok.stdout, ok.stderr], [0, 'lifted: orch-scout.md\nlifted: orch-builder.md\n', '']);
+  assert.deepStrictEqual(flags(live.agents), ['H orch-builder.md', 'H orch-scout.md']);
+  assert.strictEqual(read(live.agents, 'orch-scout.md'), agent('Read, Grep'));
+  // refused: wrong place or wrong kind, each one line "refused: <file>: <why>", exit 1, file untouched
+  live.sh();
+  const patched = read(live.agents, 'orch-scout.md');
+  fs.writeFileSync(path.join(live.plug, 'README.md'), 'x'); fs.mkdirSync(path.join(live.plug, 'skills'));
+  fs.writeFileSync(path.join(live.plug, 'skills', 'a.md'), 'x'); fs.mkdirSync(path.join(live.agents, 'sub')); fs.writeFileSync(path.join(live.agents, 'sub', 'b.md'), 'x');
+  const stray = path.join(mk(), 'agents'); fs.mkdirSync(stray); fs.writeFileSync(path.join(stray, 'c.md'), 'x');
+  const odd = path.join(mk(), 'boss', 'agents'); fs.mkdirSync(odd, { recursive: true }); fs.writeFileSync(path.join(odd, 'd.md'), 'x');
+  const cases = [path.join(live.plug, 'README.md'), path.join(live.plug, 'skills', 'a.md'), path.join(live.agents, 'sub', 'b.md'), path.join(stray, 'c.md'), path.join(odd, 'd.md'),
+    path.join(live.agents, 'orch-scout.md.bak'), path.join(live.agents, '..', 'README.md'), '--force', path.join(live.root, '.git', 'config')];
+  for (const c of cases) {
+    const r = copy.sh('--lift', c);
+    assert.strictEqual(r.status, 1, c);
+    assert.match(r.stdout, /^refused: [^\n]+: not (a \.md file|directly inside the agents\/ folder of a boss plugin tree[^\n]*)\n$/, c);
+    assert.strictEqual(r.stderr, '', c);
+  }
+  assert.strictEqual(read(live.agents, 'orch-scout.md'), patched, 'nothing touched');
+  assert.deepStrictEqual(flags(live.agents), ['S orch-builder.md', 'S orch-scout.md']);
+  // a refused file does not stop the good one next to it
+  const mixed = copy.sh('--lift', path.join(live.plug, 'README.md'), path.join(live.agents, 'orch-scout.md'));
+  assert.strictEqual(mixed.status, 1);
+  assert.strictEqual(mixed.stdout, 'refused: ' + path.join(live.plug, 'README.md') + ': not directly inside the agents/ folder of a boss plugin tree (<...>/plugins/boss/agents/)\nlifted: orch-scout.md\n');
+  // a bare name and no file are looked up in the script's own agents/ folder
+  assert.strictEqual(copy.sh('--lift', 'orch-scout.md').stdout, 'not patched: orch-scout.md (not marked skip-worktree)\n');
+  assert.strictEqual(copy.sh('--lift').stdout, 'not patched: orch-builder.md (not marked skip-worktree)\nnot patched: orch-scout.md (not marked skip-worktree)\n');
+});
+
+test('lift: when clearing the flag fails and putting the patched text back fails too, one line names both failures and the state; a rerun lifts', () => {
+  const { root, dir, env } = repo();
+  tools.run({ env, dir });
+  fs.writeFileSync(path.join(root, '.git', 'index.lock'), '');                        // the flag cannot be cleared
+  let n = 0;
+  const writeFile = (f, t) => { if (++n === 2) throw new Error('EACCES: permission denied, open ' + f); fs.writeFileSync(f, t); };   // the restore (2nd write) fails
+  const r = tools.lift({ dir, files: ['orch-scout.md'], writeFile });
+  assert.strictEqual(r.refused, 1);
+  const why = r.results[0].why;
+  assert.ok(!why.includes('\n'), 'one line');
+  assert.match(why, /^could not lift: the flag could not be cleared \(.+\) and the patched text could not be put back \(EACCES: permission denied, open .+\): the file now holds the committed text and is still flagged skip-worktree; run --lift again$/);
+  assert.strictEqual(read(dir, 'orch-scout.md'), agent('Read, Grep'));
+  assert.ok(flags(dir).includes('S orch-scout.md'));
+  fs.rmSync(path.join(root, '.git', 'index.lock'));
+  assert.strictEqual(tools.lift({ dir, files: ['orch-scout.md'] }).results[0].status, 'lifted');
+  assert.ok(flags(dir).includes('H orch-scout.md'));
 });

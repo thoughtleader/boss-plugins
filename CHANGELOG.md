@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.7 (2026-11-30)
+
+### Changed
+- `hooks/agent-tools-patch.js` now takes only two forms: no argument (applies the opt-in patch, as the session-start hook does) and `--lift`. Any other argument prints a one-line usage on stderr, exits 2 and changes nothing; before, an unknown argument applied the patch.
+- `--lift` refuses, with the usual `refused: <file>: <why>` line and exit 1, any file that is not a `.md` directly inside an `agents/` folder of a boss plugin tree (`<...>/plugins/boss/agents/`, or the `agents/` next to the script). Lifting another checkout's agent files by full path from a copy of the script still works.
+- The README's note on merging into a patched checkout now says the same.
+- When `--lift` cannot clear a file's skip-worktree flag and then also cannot put the patched text back, it now prints one line that names both failures and says the file holds the committed text and is still flagged (run `--lift` again). Before, only the second failure was shown.
+- The council reference now says the qwen seat, like codex and agy, never reports a cost (its adapter reads token counts only).
+- `council/tools/secret-scan.sh` writes its fixture skip pattern in two pieces, so no tracked file holds a contiguous `sk-or-v1-` key shape. Matching is unchanged.
+- The council test for a launcher that returns before the first answer (`test_n12_d50`) now uses answers at 4.2 s and 4.8 s and a 3.5 s launcher limit (was 2.2 s and 2.8 s with a 2.0 s limit), so it no longer fails on a slow machine. It still checks that the launcher exits 4 without waiting for an answer, and that the runner then finishes with no ceiling.
+
 ## 0.4.6 (2026-11-30)
 
 ### Added

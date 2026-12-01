@@ -10,12 +10,15 @@
 // In a git checkout the patched files are marked skip-worktree, which hides the edit from `git status` (it prints nothing) but not from
 // `git merge`: a merge of a branch that changes one of those files is refused ("Your local changes would be overwritten").
 // Before a merge into such a checkout, lift the patch, merge, then run the patcher again:
-//   node <plugin dir>/hooks/agent-tools-patch.js --lift [<file>...]    (no file = every patched agent file)
+//   node <plugin dir>/hooks/agent-tools-patch.js --lift [<file>...]    (no file = every .md in the agents/ folder next to the script; unpatched ones print "not patched")
 //   ...git merge...
-//   node <plugin dir>/hooks/agent-tools-patch.js                        (re-applies the patch and the flag; this is also what the session-start hook does)
+//   node <plugin dir>/hooks/agent-tools-patch.js                        (no argument: re-applies the patch and the flag; this is also what the session-start hook does)
+// The only arguments are none and `--lift`. Any other argument prints a one-line usage to stderr, exits 2 and changes nothing.
 // --lift prints one line per file: lifted (flag cleared, committed text restored), not patched, or refused: why. It only lifts a file whose
 // sole difference from the committed version is extra entries on its `tools:` line; any other local change is refused and left untouched
-// (exit 1). `git ls-files -v | grep '^[Sh]'` lists every skip-worktree or assume-unchanged file of a checkout.
+// (exit 1). It also refuses (same line shape, same exit) any file that is not a `.md` directly inside an `agents/` folder of a boss plugin
+// tree: `<...>/plugins/boss/agents/` (so a worktree copy can lift a live checkout's files by full path) or the `agents/` next to the script.
+// `git ls-files -v | grep '^[Sh]'` lists every skip-worktree or assume-unchanged file of a checkout.
 // Agents load at session start, so a first patch takes effect from the next session. A plugin update replaces the patched
 // files; the next session patches the new ones again.
 //
@@ -42,14 +45,25 @@ const toolsOf = (text) => { const m = text.match(/^(---\r?\n[\s\S]*?^tools:[ \t]
 
 // lift(opts): undo the patch on skip-worktree agent files so a merge can touch them. opts.dir (the agents dir) and opts.files (a bare name is
 // looked up in dir, anything with a path separator is taken as a path; default: every .md in dir) are for tests and the CLI.
+// opts.writeFile (default fs.writeFileSync) is a test seam for the restore-failure path.
 // -> {results: [{file, status: 'lifted'|'not patched'|'refused', why?}], refused: n}
+// A file may be lifted only when it is a `.md` directly inside an `agents/` folder that is either the one lifted by default (`base`) or `<...>/plugins/boss/agents`.
+function liftable(file, base) {
+  if (!file.endsWith('.md')) return 'not a .md file';
+  const dir = path.dirname(file);
+  if (dir === path.resolve(base)) return '';
+  if (path.basename(dir) === 'agents' && path.basename(path.dirname(dir)) === 'boss' && path.basename(path.dirname(path.dirname(dir))) === 'plugins') return '';
+  return 'not directly inside the agents/ folder of a boss plugin tree (<...>/plugins/boss/agents/)';
+}
 function lift(opts = {}) {
-  const base = opts.dir || path.join(__dirname, '..', 'agents');
+  const base = opts.dir || path.join(__dirname, '..', 'agents'), write = opts.writeFile || fs.writeFileSync;
   const given = opts.files && opts.files.length ? opts.files : fs.readdirSync(base).filter((x) => x.endsWith('.md')).sort();
   const results = [];
   for (const g of given) {
     const file = g.includes(path.sep) ? path.resolve(g) : path.join(base, g), dir = path.dirname(file), f = path.basename(file), res = { file: f };
     results.push(res);
+    const bad = liftable(file, base);
+    if (bad) { res.file = g; res.status = 'refused'; res.why = bad; continue; }
     let flag = '';
     try { flag = gitOut(dir, ['ls-files', '-v', '--', f]).slice(0, 1); } catch (_) { res.status = 'not patched'; res.why = 'not a git checkout, or not a tracked file'; continue; }
     if (flag !== 'S') { res.status = 'not patched'; res.why = flag ? 'not marked skip-worktree' : 'not tracked'; continue; }
@@ -62,9 +76,14 @@ function lift(opts = {}) {
       const rebuilt = cur.slice(0, a.m.index) + a.m[1] + b.m[2] + cur.slice(a.m.index + a.m[0].length);
       if (missing.length || rebuilt !== committed) { res.status = 'refused'; res.why = missing.length ? 'its tools: line lacks committed entries (' + missing.join(', ') + ')' : 'it differs from the committed version outside the tools: line'; continue; }
       // all or nothing per file: text and flag both change, or neither (put the old text back when the flag cannot be cleared)
-      fs.writeFileSync(file, committed);
+      write(file, committed);
       try { gitOut(dir, ['update-index', '--no-skip-worktree', f]); }
-      catch (e) { fs.writeFileSync(file, cur); throw e; }
+      catch (e) {
+        const first = String(e && e.message).split('\n')[0];
+        // two failures in a row: say both in one line (the second must not hide the first) and what state the file is left in
+        try { write(file, cur); } catch (e2) { throw new Error('the flag could not be cleared (' + first + ') and the patched text could not be put back (' + String(e2 && e2.message).split('\n')[0] + '): the file now holds the committed text and is still flagged skip-worktree; run --lift again'); }
+        throw e;
+      }
       res.status = 'lifted';
     } catch (e) { res.status = 'refused'; res.why = 'could not lift: ' + String(e && e.message).split('\n')[0]; }
   }
@@ -98,6 +117,11 @@ function run(opts = {}) {
 
 if (require.main === module) {
   const argv = process.argv.slice(2);
+  if (argv.length && argv[0] !== '--lift') {
+    // no argument applies the patch (the session-start hook); anything else is a mistake: say so and change nothing
+    console.error('usage: agent-tools-patch.js [--lift [<agent file>...]]   (no argument: apply the opt-in patch; unknown argument: ' + JSON.stringify(String(argv[0]).slice(0, 40)) + ')');
+    process.exit(2);
+  }
   if (argv[0] === '--lift') {
     // the one command-line use: print a line per file, exit 1 when any file was refused
     let r;
