@@ -1,7 +1,9 @@
 {
   "name": "boss",
-  "version": "0.4.4",
-  "description": "Boss toolkit for Claude Code: plan-driven orchestrator (manifest/ledger engine, usage policy, orch-* agents, /boss:* skills and hooks), the chat meter, and council.",
+  "displayName": "Boss Protocol",
+  "version": "0.4.5",
+  "description": "Think first, build cheap: a multi-model council settles the decisions, then an orchestrator runs the approved plan in waves of subagents at the model each row needs, and measures every row.",
+  "keywords": ["orchestration", "subagents", "planning", "multi-model", "council", "workflow"],
   "author": {
     "name": "Michael Evan",
     "url": "https://michaelevan.com"

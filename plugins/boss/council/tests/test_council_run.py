@@ -379,7 +379,7 @@ class TestCouncilRun(Base):
                 continue
             self.assertEqual(state, b"Z", "stub pid %d outlived the runner" % pid)
 
-    # ---- buffered seats are not cut by the straggler grace (owner ruling 2026-10-21)
+    # ---- buffered seats are not cut by the straggler grace
     def mixed_cfg(self, seats, **kw):
         """provider stub = stream, provider xstub = buffered."""
         cfg = self.cfg(seats, **kw)

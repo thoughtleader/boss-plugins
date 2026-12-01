@@ -1,4 +1,4 @@
-"""A risky --grounded root (owner-approved 2026-11-21): a root that holds orchestrator run folders or Claude memory
+"""A risky --grounded root: a root that holds orchestrator run folders or Claude memory
 folders is refused (ask and run exit 2, preflight a FAIL row) unless --allow-grounded-root (a WARN row). Scratch HOME,
 scratch folders with invented content, stub seats: no network, no paid call, nothing under the real ~/.claude."""
 import builtins

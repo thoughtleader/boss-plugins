@@ -201,7 +201,7 @@ SS="$PLUGIN/council/tools/secret-scan.sh"
 mkdir -p "$T/home" "$T/ss-clean" "$T/ss-key" "$T/ss-fixture"
 echo "nothing here" > "$T/ss-clean/a.txt"
 printf 'oops %s\n' "sk-""or-v1-$(printf 'abcdef0123456789%.0s' 1 2)" > "$T/ss-key/b.txt"
-printf 'fixture %s\n' "sk-or-v1-TESTSECRET0123456789abcdef" > "$T/ss-fixture/c.txt"
+printf 'fixture %s\n' "sk-""or-v1-TEST""SECRET0123456789abcdef" > "$T/ss-fixture/c.txt"
 ssrun(){ env -i PATH="${SSPATH:-$PATH}" HOME="$T/home" TMPDIR="$T" "$REALBASH" "$SS" "$@"; }
 ssrun "$T/ss-clean" >/dev/null 2>&1; ok "secret-scan: clean dir exits 0" "$?" "0"
 o=$(ssrun "$T/ss-key" 2>/dev/null); ok "secret-scan: key-shaped string exits 1" "$?" "1"

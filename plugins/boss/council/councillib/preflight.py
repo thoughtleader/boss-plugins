@@ -754,7 +754,7 @@ def question_rows(question, context_files=(), allow_paths=False, root=None):
 # ---------------------------------------------------------------- settled rulings (P23, truth 7)
 # Seats are outside services. Owner rulings reach them only as a scrubbed excerpt (`--rulings-file`), never as a
 # whole rulings or memory file, which holds names, addresses and application details. ONE list, refused on every verb
-# (owner ruling 2026-11-18: truth 7 wins over truth 3 for whole rulings or memory files): `ask` and `run` exit 2 before
+# (rule: keeping whole rulings or memory files out of seat prompts takes priority over other goals): `ask` and `run` exit 2 before
 # anything is sent, `preflight` shows a FAIL row (exit 1).
 # A name matches the basename (any case); an entry ending in "/" is a folder pattern (`*` = one path segment).
 # By name always; a renamed or copied whole file only in part, when its content still has that file's shape
@@ -836,7 +836,7 @@ def private_content(text):
     `private_file`). It passes a rulings log under DECISIONS_MIN_LINES lines or with no own marker where it looks (one
     line put in front defeats the first-heading marker, and lines in front push a Mode line past line five), a
     memory note without its frontmatter, a memory index not in index form, and anything past the first _CONTENT_CAP bytes (4 MiB) of a file. Measured
-    2026-11-18 on this machine's real files (counts only): rulings logs 47 of 70 (of the 23 misses, 7 have fewer than
+    on a sample of real rulings logs and memory files (counts only): rulings logs 47 of 70 (of the 23 misses, 7 have fewer than
     6 lines, 16 have no marker where the check looks), memory notes 438 of 450, memory indexes 2 of 8 (all 8 are
     refused by name). Never pass a copy of such a file under another name: write an excerpt."""
     text = text or ""
@@ -977,7 +977,7 @@ def private_rows(files, verb="run"):
             for f, why in private_hits(files)]
 
 
-# ---------------------------------------------------------------- risky grounded root (owner-approved 2026-11-21)
+# ---------------------------------------------------------------- risky grounded root
 # A grounded seat's file tools (and codex's sandbox) read whatever the root holds, so a root that holds orchestrator run
 # folders or Claude memory folders hands a seat whole rulings or memory files, which every other path in refuses. The
 # check runs once, in `council._load`, before anything is sent, and only with --grounded. It reads names only, never

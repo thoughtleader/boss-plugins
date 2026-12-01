@@ -24,14 +24,14 @@ Rules this module owns:
   Exit 0 with an adapter-reported error (agy can do this) is a failed seat.
 - No substitution: a failed seat keeps its own status, nothing is launched in its
   place, and a failed chair is exit 4 with no fallback.
-- After quorum, no seat that is still producing output is cut (owner rule: never wall-clock-kill
-  a seat still producing; council-hardening row 11 saw a streaming Nemotron cut after quorum).
+- After quorum, no seat that is still producing output is cut (rule: never wall-clock-kill
+  a seat still producing; a streaming Nemotron seat was once cut after quorum).
   Stream seats end by their own idle timeout or ceiling. Only with `[quorum] cut_stream_stragglers
   = true` do the STREAM stragglers get `straggler_grace_s`, then are cut
   (status `cut_after_quorum`, partial kept under a TRUNCATED header). BUFFERED seats
   (mode from `[providers.<p>].mode`, e.g. codex, agy) are never cut by the grace: they
   have no partial, so a cut would throw away paid output. The chair waits for them until
-  they finish or hit their own deadline / ceiling (owner ruling 2026-10-21).
+  they finish or hit their own deadline / ceiling.
 - Answer salvage (row 16, `[salvage]`): a seat that ends WITHOUT a usable answer (empty_output,
   cut_after_quorum, idle/deadline/ceiling kill, or an adapter_error / non-zero exit that kept
   some partial) gets ONE follow-up call to the same provider: reasoning off or lowest, a short

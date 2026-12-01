@@ -1,6 +1,6 @@
 # council
 
-A multi-model council runner. One question goes to several seats (models) in parallel, each answers independently, and a chair model writes one synthesis with the majority view, the minority view, risks and a next step. It is stdlib-only Python (3.11+, for `tomllib`) and drives each model through its own CLI or API.
+A multi-model council runner. One question goes to several seats (models) in parallel, each answers independently, and a chair model writes one synthesis with the recommended answer, where the seats agree and disagree, the strongest minority view, risks and a next step. It is stdlib-only Python (3.11+, for `tomllib`) and drives each model through its own CLI or API.
 
 Use it through the plugin: `/boss:council <question>` (the skill runs the preflight gate, then the run). This file covers running it by hand.
 

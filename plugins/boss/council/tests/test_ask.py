@@ -255,7 +255,7 @@ class Rulings(Base):
                     rc, out, err = call(["ask", "--config", ov, flag, f, "--out", os.path.join(self.tmp, "r"), "--", "q"])
                 self.assertEqual(rc, 2, (f, flag, out, err))
                 self.assertIn("pass it with --rulings-file", err)
-            # every form refuses (owner ruling 2026-11-18): preflight shows a FAIL row and exits 1
+            # every form refuses: preflight shows a FAIL row and exits 1
             rc, out, err = call(["preflight", "--free-only", "--config", ov, "--context-file", f])
             self.assertEqual(rc, 1, out + err)
             self.assertRegex(out, r"private_file\s+\| FAIL")
@@ -433,7 +433,7 @@ class Backstop(Base):
         self.assertEqual(preflight._scrub(_j("pplx", "-", "abcdef1234567890abcdef12")), _j("pplx", "-", "abcdef1234567890abcdef12"))
 
     def test_34_outcome_is_one_table(self):
-        # owner ruling 2026-11-18: every form refuses a whole rulings or memory file (truth 7 over truth 3)
+        # every form refuses a whole rulings or memory file (truth 7 over truth 3)
         self.assertEqual(preflight.PRIVATE_OUTCOME, {"ask": "refuse", "run": "refuse", "preflight": "fail"})
         src = read(os.path.join(ROOT, "council.py"))
         self.assertNotIn("private_file(", src)                      # council.py only asks the table (private_refusal)

@@ -22,7 +22,8 @@ import council
 from councillib import config, council_run, drift, netwatch, preflight, providers
 from councillib.providers import Check
 
-SENTINEL = "sk-or-v1-TESTSECRETDRIFTSENTINEL0123456789"
+# built from pieces: no contiguous key-shaped literal in the file
+SENTINEL = "sk-" + "or-v1-" + "TEST" + "SECRET" + "DRIFTSENTINEL0123456789"
 NOSK = "NOSKDRIFTSENTINEL9f8e7d6c5b4a"          # a secret that does not look like an sk- key: hidden by its key name
 
 CLAUDE_HELP = """Usage: claude [options] [command] [prompt]

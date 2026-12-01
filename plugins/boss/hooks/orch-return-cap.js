@@ -11,7 +11,7 @@
 //               {action:"blocked"}. The second time (stop_hook_active, or a blocked event already recorded): append
 //               {action:"passed-after-block"} and let it pass. "Once" rides on appendEvent's type+key dedupe under the
 //               manifest lock (key <agent_id>:blocked). If that record can't be written, it never blocks.
-// Rules (same as orch-attempts.js, owner 2026-10-20):
+// Rules (same as orch-attempts.js):
 //  - Fail open: always exit 0. Errors go to one line in <data dir>/errors.log (capped at 256 KB by dropping the older half).
 //  - Fast path: agent_type not matching, or bytes <= cap, returns before the lease or manifest.js is touched.
 //  - Only a session that holds a run's lease (leases/<run>.json in the data dir, or the legacy ACTIVE.lease for its own run only; live,

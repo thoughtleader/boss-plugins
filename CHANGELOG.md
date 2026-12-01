@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.5 (2026-11-30)
+
+### Added
+- `plugins/boss/README.md`: the plugin's own README, shown as the long description when the plugin is listed in a plugin directory. It states the idea, one job from the first command to the cost report, the requirements and install commands, and what the plugin runs, reads and sends, and a "By the numbers" section with the author's own measured figures and their caveats.
+- `plugin.json` has `displayName` and `keywords`; the marketplace entry has `displayName`, `category` and `tags`.
+
+### Changed
+- The display name is Boss Protocol. The repository, the marketplace name `boss-plugins`, the plugin id `boss`, every `/boss:*` command, `/boss-meter`, the agent names, the environment variables and the paths do not change.
+- The plugin and marketplace descriptions, the top of the root README (new idea, walk-through and short numbers sections) and one sentence in `docs/CLAUDE-snippet.md` use the new name and wording.
+- Source comments that cited a dated ruling or a particular machine now state the rule itself. No code, message text or test expectation changed.
+- Test fixtures that looked like API keys (a fake `sk-or-v1-` key in four test files) are now built from pieces when the test runs, so no tracked file holds a key-shaped string. Each test still checks the same thing.
+
 ## 0.4.4 (2026-11-22)
 
 ### Added

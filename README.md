@@ -1,10 +1,50 @@
-# boss-plugins
+# Boss Protocol
 
-A Claude Code plugin marketplace (git or local directory) with one plugin, `boss`: plan-driven orchestration for Claude Code. The dispatch loop is inspired by Kilo Code's Orchestrator mode.
+Boss Protocol is a set of Claude tools that help Claude and you work faster, for less money than running agents in bulk, and get most work accepted the first time. First it moves the thinking forward: several models weigh a decision before you commit to it, and a plan is checked before anything is built. Then it builds the approved plan with a self-measuring orchestrator that runs each step at the model and effort that step needs, and records what every step cost. In the author's own runs, the cheaper model did about three quarters of the building at the same first-pass rate as the top tier; the top tier is kept for planning, checks and review. Against running many agents in bulk, a message you send took 80% fewer price-weighted tokens. For a small job, one plain chat is far cheaper.
 
-## What boss is
+## The idea
 
-You describe a job. The main chat plans it, you approve the plan, and it runs the plan in waves of subagent rows while keeping its own context small. Everything the run needs lives in files, so a context compaction or a new chat loses nothing.
+Most work is one of two kinds: making something new, or fixing something that is wrong. Agile taught one habit for both: ship a small piece, look at it, adjust, repeat.
+
+With agents that habit gets expensive in a particular way. Starting a pass costs one prompt. Finishing it costs tokens, a fresh read of the same files, a review and often a redo. Iteration is not the mistake. Spending ten passes to find out what one good question would have shown is.
+
+So Boss Protocol puts the thinking first, and keeps doing it while you iterate.
+
+- **Before the build.** The council (`/boss:council`) sends one question to several models. Each answers on its own, and a chair model writes one synthesis: the recommended answer, where the seats agree and disagree, the strongest minority view, the risks and a next step. For a job with many steps, a planner writes the plan and a plan checker reads it before you approve it.
+- **During the build.** The same tools work on small decisions. A quick council settles a choice that would otherwise cost a round of rework. A try-it row builds the smallest working version when too much is unknown to plan. A run that ends gets one independent review against its own goal.
+- **The build itself.** The orchestrator runs the approved plan in waves of subagents, so the main chat's context stays smaller than it does when many agents run in bulk (though larger than a plain chat's). Each row runs at the model and effort its role needs, set by a preset you choose. The ledger records every attempt: for every row, the model, the effort, the tokens, the time and whether it passed its first review. That is what self-measuring means here; it measures, and does not retune itself. A row that fails is retried one step up, with the cause written down.
+
+## One job, start to finish
+
+Say you need CSV export on a reports page, and you are unsure whether to build it in the browser or on the server.
+
+```
+/boss:council Should the CSV export run in the browser or on the server?
+/boss:start Add CSV export to the reports page
+/boss:approve
+/boss:status
+/boss:cost
+```
+
+1. `/boss:council` runs a preflight (free checks, then a small paid test prompt per seat unless one passed in the last 10 minutes), then the seats answer and the chair writes the synthesis. The answers stay on disk. Seats are real model calls and are paid.
+2. `/boss:start` names the run, writes the brief to a run folder and proposes how much planning the job needs: try first, stage by stage, or a full design. Try first builds the smallest working version; otherwise the planner writes the plan (or says the job is small enough to skip one), the plan checker reads it, and you are asked to approve it.
+3. `/boss:approve` sets the launch cap and starts the first wave. Rows in a wave run in parallel as subagents.
+4. `/boss:status` shows what is running, what is next and what finished. If you need to stop, `/boss:stop`, then `/clear`, then `/boss:resume <run name>` picks the run up from its files.
+5. `/boss:cost` prints, per row, the attempts, tokens, tool uses, time, retries, escalations and whether the row passed its first review. It prints no prices.
+
+## By the numbers
+
+One developer, one machine, September to November 2026 (orchestrated runs from October), about 135 runs; not a benchmark. The cheaper model did 73% of the building at the same first-pass rate as the top tier (90% against 90%), for about half the cost per token. 84% of tokens stayed out of the main chat. Against the author's earlier habit of running many agents in bulk, a message you send took 80% fewer price-weighted tokens.
+
+It does not pay for small jobs: for a small job, one plain chat with no subagents used far fewer tokens (a median 82k price-weighted tokens per message against 1.26M for an orchestrated chat; not like for like, but per code commit still about 2.3 times as much, from a small sample). Use it for work you would otherwise spread across many files, steps or review rounds, not for a one-file edit.
+
+The full section, with definitions, sample sizes and caveats, is in [plugins/boss/README.md](plugins/boss/README.md#by-the-numbers).
+
+## What Boss Protocol is
+
+Boss Protocol is a Claude Code plugin, published here as a plugin marketplace named `boss-plugins` with one plugin, `boss`. The marketplace name, the plugin id and every command keep their short names: you install `boss@boss-plugins` and run `/boss:*`. The dispatch loop is inspired by Kilo Code's Orchestrator mode.
+
+You describe a job. The main chat plans it, you approve the plan, and it runs the plan in waves of subagent rows while keeping its own context smaller than the bulk style does (though larger than a plain chat's). Everything the run needs lives in files, so a context compaction or a new chat loses nothing.
 
 The plugin ships:
 
@@ -25,7 +65,7 @@ The hooks are active in every session while the plugin is enabled, not only insi
 - Claude Code 2.1.321 or newer (the release this plugin was built and checked against; older ones are untested).
 - Node 22.13 or newer. The metrics store uses `node:sqlite`, which needs `--experimental-sqlite` before 22.13. Hooks find Node through `bin/boss-node`, which tries `$BOSS_NODE`, then `node` on the PATH, then the newest `~/.nvm` install.
 - `git` for runs that commit, and `jq` for the commands in these docs.
-- Python 3.11 or newer, only for the council (`tomllib`). Council seats need the `claude` CLI; the optional ones are the `codex` and `agy` CLIs or an `OPENROUTER_API_KEY`. Without them the rest of the plugin works and `/boss:council` reports what is missing.
+- Python 3.11 or newer, only for the council (`tomllib`). Council seats need the `claude` CLI; the optional ones are the `codex`, `agy` and `qwen` CLIs or an `OPENROUTER_API_KEY`. Without them the rest of the plugin works and `/boss:council` reports what is missing.
 - To run the tests: also the `sqlite3` CLI and `rg` (see [Development](#development)).
 - Platform: developed and used on Linux and WSL2. The engine and hooks are plain Node and should run on macOS too; the CI workflow runs the suites there and they pass on macOS (Node 22.x and 24.x), apart from the tests that read `/proc`, which are skipped on macOS and print why. The council needs a POSIX system (Linux, macOS or WSL) and Python 3.11 or newer; native Windows Python is not supported (the council uses `fcntl`, `fork` and process groups), so run it under WSL. On macOS the council works but is lightly tested: its process-group listing and CPU sampling fall back to `ps`, while the per-seat environment scan, the IO sampling and the `/proc` readers in the progress mirror and network watch are Linux only and degrade to "unknown". `/boss:memclean` and `bin/boss-wsl-reclaim` are Linux and WSL2 only (memclean exits 2 elsewhere), and `secret-scan.sh --leftover` exits 2 ("cannot check here") off Linux rather than report a clean result. The meter board lists sessions on macOS by pid and `ps` start time instead of `/proc` start ticks (that path has no CI coverage yet). Process-ownership reporting (`lib/processes.js`, used by the Stop hook) reads `/proc` and is Linux only: on macOS it logs one line to `errors.log` and the hook carries on. Windows without WSL is untested.
 
@@ -70,9 +110,9 @@ Run `/boss:memclean` to free memory on a WSL2 or Linux dev box: it reports memor
 
 ## Council
 
-`/boss:council <question>` runs the plugin's own multi-model council (`council/council.py`): a preflight gate, then several seats (models) answer the same question in parallel and a chair model writes one synthesis. Seats can be the `claude`, `codex` and `agy` CLIs or any OpenRouter model. Runs are detached, keep every seat's answer on disk and survive a closed chat. It is separate from any other plugin's council command.
+`/boss:council <question>` runs the plugin's own multi-model council (`council/council.py`): a preflight gate, then several seats (models) answer the same question in parallel and a chair model writes one synthesis. Seats can be the `claude`, `codex`, `agy` and `qwen` CLIs or any OpenRouter model. Runs are detached, keep every seat's answer on disk and survive a closed chat. It is separate from any other plugin's council command.
 
-- **Needs** a POSIX system (Linux, macOS or WSL), python3 3.11+ (an older Python exits 2 with "council needs Python 3.11+"; there is no `tomli` fallback) and the `claude` CLI. Other seats need their own CLI (`codex`, `agy`) or `OPENROUTER_API_KEY`. A council run is paid, because each seat is a real model call; `council.py preflight --free-only` is free.
+- **Needs** a POSIX system (Linux, macOS or WSL), python3 3.11+ (an older Python exits 2 with "council needs Python 3.11+"; there is no `tomli` fallback) and the `claude` CLI. Other seats need their own CLI (`codex`, `agy`, `qwen`) or `OPENROUTER_API_KEY`. A council run is paid, because each seat is a real model call; `council.py preflight --free-only` is free.
 - **Config.** `council/config.default.toml` ships a one-seat roster that works with the `claude` CLI alone. For your own roster, copy it to `<config>/council/config.toml` (`<config>` is `CLAUDE_CONFIG_DIR`, or `~/.claude`) and edit it, or point `COUNCIL_CONFIG` at a file. The first of those that exists is the base config; the skill's preflight prints which one it used (`config: <path> (<source>)`). Run state goes to `~/.claude-council` (`state_dir`). Two keys you may want: `[canary] cache_s` (built in 600; a preflight canary that already passed for the same provider, model, prompt, launch flags and CLI binary within that many seconds is not paid for again; `0` always calls) and `[providers.codex] disable_user_mcp` (built in `true`: codex seats start with the MCP servers from your own `~/.codex/config.toml` turned off, one `-c mcp_servers.<name>.enabled=false` each; `false` leaves them on). The drift report hides URLs and MCP settings from your codex config (it shows `<set>`, stores a hash).
 - **Check it.** `python3 <plugin dir>/council/council.py preflight --free-only`.
 - **Test it.** `bash plugins/boss/test/council-tests.sh` runs the fast suite (about 2 minutes, a stub CLI, no network). `scripts/test-all.sh` includes it. Details: [plugins/boss/council/README.md](plugins/boss/council/README.md).

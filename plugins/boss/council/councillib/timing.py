@@ -106,7 +106,7 @@ def adaptive_deadline(log_path, provider, model, prompt_bytes, cfg, grounded=Fal
     (and does not stretch theirs); too few of its own samples is "cold". p95 is nearest-rank over total_s:
     clamp(p95 * max(1, pb/ref) ** size_exponent * safety, min_timeout_s, ceiling_s).
     Fewer than `min_samples` -> (base_timeout_s, "cold"); when the provider's table sets
-    `cold_at_ceiling = true` (owner ruling 2026-10-21: codex, agy) a cold seat starts at
+    `cold_at_ceiling = true` (set for codex and agy) a cold seat starts at
     `ceiling_s` instead, so a first run cannot be killed in the silent phase before a
     sample exists. Warm p95 deadlines are unchanged.
     No ceiling (`ceiling_of` is None, row 35): the warm deadline is not clamped from above, and a cold seat

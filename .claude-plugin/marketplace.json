@@ -1,7 +1,7 @@
 {
   "name": "boss-plugins",
   "metadata": {
-    "description": "Boss orchestration plugins for Claude Code."
+    "description": "Boss Protocol: orchestration plugins for Claude Code."
   },
   "owner": {
     "name": "Michael Evan",
@@ -11,14 +11,17 @@
     {
       "name": "boss",
       "source": "./plugins/boss",
-      "description": "Boss toolkit for Claude Code: plan-driven orchestrator (manifest/ledger engine, usage policy, orch-* agents, /boss:* skills and hooks), the chat meter, and council.",
+      "displayName": "Boss Protocol",
+      "description": "Think first, build cheap: a multi-model council settles the decisions, then an orchestrator runs the approved plan in waves of subagents at the model each row needs, and measures every row.",
+      "category": "workflow",
+      "tags": ["orchestration", "subagents", "planning", "multi-model", "council", "workflow"],
       "author": {
         "name": "Michael Evan",
         "url": "https://michaelevan.com"
       },
       "homepage": "https://github.com/thoughtleader/boss-plugins",
       "repository": "https://github.com/thoughtleader/boss-plugins",
-      "version": "0.4.4"
+      "version": "0.4.5"
     }
   ]
 }

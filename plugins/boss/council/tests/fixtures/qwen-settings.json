@@ -1,6 +1,6 @@
 {
   "env": {
-    "OPENROUTER_API_KEY_PERSONAL": "sk-or-v1-TESTSECRET0000000000000000"
+    "OPENROUTER_API_KEY_PERSONAL": "@FAKE_KEY@"
   },
   "modelProviders": {
     "openai": [

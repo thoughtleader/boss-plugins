@@ -1,6 +1,6 @@
 # Recommended main-chat settings
 
-The boss plugin ships its protocol in `plugins/boss/skills/start/PROTOCOL.md`; `/boss:start` loads it. What follows is optional text for your own `CLAUDE.md` (user-level or project-level) that makes the main chat behave well as an orchestrator. Paste what you want and edit freely: these are preferences, not requirements of the plugin.
+The Boss Protocol plugin (`boss`) ships its protocol in `plugins/boss/skills/start/PROTOCOL.md`; `/boss:start` loads it. What follows is optional text for your own `CLAUDE.md` (user-level or project-level) that makes the main chat behave well as an orchestrator. Paste what you want and edit freely: these are preferences, not requirements of the plugin.
 
 ```markdown
 ## Orchestration

@@ -144,7 +144,7 @@ class Timing(unittest.TestCase):
                                          "outcome": "ok", "total_s": t, "prompt_bytes": 1000})
             self.assertEqual(timing.adaptive_deadline(self.log, prov, "m", 1000, self.cfg), (ceiling, "cold"))
             # the fifth sample makes it warm (source "p95"): p95 (140) x 1.5 = 210, but the provider floor
-            # min_timeout_s (owner ruling 2026-10-21) is the full ceiling, so the deadline stays 3600
+            # min_timeout_s is the full ceiling, so the deadline stays 3600
             timing.append(self.log, {"kind": "seat", "provider": prov, "model": "m",
                                      "outcome": "ok", "total_s": 140, "prompt_bytes": 1000})
             dl, src = timing.adaptive_deadline(self.log, prov, "m", 1000, self.cfg)
@@ -156,7 +156,7 @@ class Timing(unittest.TestCase):
             self.assertEqual((dl, src), (ceiling, "p95"))      # 1200 x 1.5 = 1800 is still raised to the floor
 
     def test_6e_warm_buffered_codex_and_agy_seats_never_get_a_short_deadline(self):
-        # owner ruling 2026-10-21: short-sample history (quick answers, small prompts) must never set a lower deadline.
+        # rule: short-sample history (quick answers, small prompts) must never set a lower deadline.
         # agy keeps the full 3600 s ceiling as its deadline; codex (row 35) has no ceiling and no deadline at all.
         self.assertEqual(self.cfg["timeouts"]["codex"], {"idle_s": 240, "ceiling_s": 0})   # floor/cold keys retired
         for prov in ("codex", "agy"):
@@ -229,7 +229,7 @@ class Timing(unittest.TestCase):
     def test_6_adaptive_deadline(self):
         # agy: the buffered seat that still has a ceiling and the floor keys (codex has none since row 35)
         # cold: no log
-        self.assertEqual(timing.adaptive_deadline(self.log, "agy", "m", 1000, self.cfg), (3600, "cold"))  # [timeouts.agy] cold_at_ceiling (owner ruling 2026-10-21)
+        self.assertEqual(timing.adaptive_deadline(self.log, "agy", "m", 1000, self.cfg), (3600, "cold"))  # [timeouts.agy] cold_at_ceiling
         for t in (100, 110, 120, 130, 140, 150, 160, 170, 180, 200):
             timing.append(self.log, {"kind": "seat", "provider": "agy", "model": "m",
                                      "outcome": "ok", "total_s": t, "prompt_bytes": 1000})
@@ -277,7 +277,7 @@ class Timing(unittest.TestCase):
         self.assertGreater(dl, 3600)
 
     def test_7_append_whitelist_and_no_secret(self):
-        key = "sk-or-v1-TESTSECRET123456"
+        key = "sk-" + "or-v1-" + "TEST" + "SECRET" + "123456"   # built from pieces
         os.environ["OPENROUTER_API_KEY"] = key
         self.addCleanup(os.environ.pop, "OPENROUTER_API_KEY", None)
         timing.append(self.log, {"kind": "seat", "provider": "stub", "outcome": "ok", "total_s": 1.5,

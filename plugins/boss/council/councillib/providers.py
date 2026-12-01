@@ -240,7 +240,7 @@ def is_anthropic(seat: dict) -> bool:
 # ============================================================ real adapters (row 7)
 # claude and codex. agy, qwen and openrouter follow in the next section (row 8).
 #
-# Output-budget rule (owner, 2026-10-21): every paid call carries a reasoning effort and,
+# Output-budget rule: every paid call carries a reasoning effort and,
 # where the CLI has a cap, a max-output-tokens cap. Advisors and the chair have separate
 # defaults in [providers.<p>]; a seat (or the chair table) may override them with the same
 # keys. Timeouts only catch hung seats; a kill never discards what was already received.
@@ -445,7 +445,7 @@ def _budget_seats(provider, pc, cfg, seats):
 
 
 def _budget_problems(provider, pc, efforts, cap_supported, cfg=None, reserve=False, seats=()):
-    """Free-check FAIL reasons for the output budget (owner rule 2026-10-21: a council must
+    """Free-check FAIL reasons for the output budget (rule: a council must
     complete). reserve=True adds the answer-room rules for providers with a cap:
     max_output_tokens - (reasoning cap or 0) >= answer_reserve_tokens for every seat, and a
     provider marked `ignores_reasoning_cap` must use the effort form."""

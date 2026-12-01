@@ -461,7 +461,17 @@ class RegistryTests(Base):
 
 
 # ====================================================================== row 8
-FAKE_KEY = "sk-or-v1-TESTSECRET0000000000000000"
+# built from pieces so no file holds a contiguous key-shaped literal; the value is the same key-shaped fake as before
+FAKE_KEY = "sk-" + "or-v1-" + "TEST" + "SECRET" + "0" * 16
+
+
+def write_qwen_settings(src, dst):
+    """Copy the qwen settings fixture, filling its key placeholder with FAKE_KEY (the fixture file holds no key-shaped text)."""
+    with open(src) as f:
+        text = f.read()
+    assert "@FAKE_KEY@" in text
+    with open(dst, "w") as f:
+        f.write(text.replace("@FAKE_KEY@", FAKE_KEY))
 
 
 class AgyTests(Base):
@@ -581,7 +591,7 @@ class QwenTests(Base):
     def setUp(self):
         super().setUp()
         self.settings = os.path.join(self.tmp, "settings.json")
-        shutil.copy(self.SETTINGS, self.settings)
+        write_qwen_settings(self.SETTINGS, self.settings)
         os.chmod(self.settings, 0o600)
         self.calls = []
         self._orig = providers.openrouter_get
@@ -1158,7 +1168,7 @@ class RegistryRow8Tests(Base):
         # stub binaries, a temp copy of the fixture settings and a stubbed openrouter_get: no real CLI,
         # no real ~/.qwen/settings.json, no network (W4)
         settings = os.path.join(self.tmp, "settings.json")
-        shutil.copy(os.path.join(FIX, "qwen-settings.json"), settings)
+        write_qwen_settings(os.path.join(FIX, "qwen-settings.json"), settings)
         os.chmod(settings, 0o600)
         cfg = self.cfg_with("agy", bin=self.script("agy", 'case "$1" in\n --version) echo 1.4.4;;\n models) echo;;\nesac\n'))
         cfg = config.deep_merge(cfg, {"providers": {"qwen": {
